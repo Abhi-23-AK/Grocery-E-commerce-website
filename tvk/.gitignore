@@ -1,0 +1,14 @@
+# Environments
+.venv/
+env/
+venv/
+
+# IDEs and Tools
+.vscode/
+.idea/
+.sixth/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class

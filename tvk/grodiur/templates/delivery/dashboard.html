@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Dashboard | Grodiur</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Poppins', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f8fafc; color: #0f172a; }
+        
+        .nav { background: #0c831f; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; color: white; }
+        .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+        .brand span { color: #facc15; }
+        .nav-links a { color: white; text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 8px; transition: 0.2s; }
+        .nav-links a:hover { background: rgba(255,255,255,0.1); }
+
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; display: grid; grid-template-columns: 2fr 1fr; gap: 32px; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        
+        .section-title { font-size: 20px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        
+        .order-card { background: white; border-radius: 16px; padding: 24px; border: 1px solid #f1f5f9; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+        .order-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px dashed #e2e8f0; }
+        .order-id { font-weight: 800; font-size: 18px; color: #0f172a; }
+        .order-price { font-weight: 700; color: #0c831f; font-size: 16px; }
+        
+        .order-details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .detail-item { font-size: 13px; }
+        .detail-lbl { color: #64748b; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+        .detail-val { font-weight: 700; color: #1e293b; }
+        
+        .address-box { background: #f8fafc; padding: 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; font-weight: 500; color: #334155; }
+
+        .assign-form { display: flex; gap: 12px; margin-top: 16px; align-items: center; background: #f0fdf4; padding: 16px; border-radius: 12px; border: 1px solid #bbf7d0; }
+        .select-boy { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; }
+        .btn-pick { background: #16a34a; color: white; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-pick:hover { background: #15803d; }
+
+        .active-delivery { background: white; border-left: 4px solid #f59e0b; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 12px; }
+        .active-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .active-boy { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .badge-otw { background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; }
+        .btn-deliver { width: 100%; background: #0f172a; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; background: white; border-radius: 16px; border: 1px dashed #cbd5e1; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="brand">Grod<span>iur</span> Deliveries</div>
+        <div class="nav-links">
+            <a href="{% url 'admin_panel' %}">← Back to Admin</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Left: Available Orders -->
+        <div>
+            <h2 class="section-title">📦 Available Orders</h2>
+            {% if unassigned_orders %}
+                {% for order in unassigned_orders %}
+                <div class="order-card">
+                    <div class="order-header">
+                        <div class="order-id">{{ order.order_id }}</div>
+                        <div class="order-price">₹{{ order.total_price }} ({{ order.payment_method }})</div>
+                    </div>
+                    <div class="order-details">
+                        <div class="detail-item">
+                            <div class="detail-lbl">Customer</div>
+                            <div class="detail-val">{{ order.full_name }}<br>{{ order.phone }}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-lbl">City / Pincode</div>
+                            <div class="detail-val">{{ order.city }} - {{ order.pincode }}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="detail-lbl">Delivery Address</div>
+                        <div class="address-box">{{ order.address }}</div>
+                    </div>
+                    
+                    <form method="POST" action="{% url 'assign_order' %}" class="assign-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="order_id" value="{{ order.id }}">
+                        <select name="delivery_boy_id" class="select-boy" required>
+                            <option value="">-- Select Delivery Boy to Pick Up --</option>
+                            {% for boy in delivery_boys %}
+                                <option value="{{ boy.id }}">{{ boy.name }} ({{ boy.phone }})</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn-pick">Assign & Pick Up</button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <h3>No new orders available</h3>
+                    <p style="font-size:14px; margin-top:8px;">All orders are currently assigned or delivered!</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: Active Deliveries -->
+        <div>
+            <h2 class="section-title">🚴 On The Way</h2>
+            {% if active_assignments %}
+                {% for assignment in active_assignments %}
+                <div class="active-delivery">
+                    <div class="active-header">
+                        <div class="active-boy">
+                            {% if assignment.delivery_boy.profile_picture %}
+                                <img src="{{ assignment.delivery_boy.profile_picture.url }}" style="width:24px;height:24px;border-radius:50%;object-fit:cover;">
+                            {% else %}
+                                👤
+                            {% endif %}
+                            {{ assignment.delivery_boy.name }}
+                        </div>
+                        <div class="badge-otw">In Transit</div>
+                    </div>
+                    <div style="font-size:13px; font-weight:600; margin-bottom:4px;">{{ assignment.order.order_id }}</div>
+                    <div style="font-size:12px; color:#64748b;">To: {{ assignment.order.address|truncatechars:40 }}</div>
+                    
+                    <form method="POST" action="{% url 'mark_delivered' assignment.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-deliver" onclick="return confirm('Confirm delivery of {{ assignment.order.order_id }}?')">Mark as Delivered ✓</button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="padding: 20px;">No active deliveries.</div>
+            {% endif %}
+
+            <h2 class="section-title" style="margin-top:40px;">✅ Recently Delivered</h2>
+            {% for comp in completed %}
+                <div style="background:white; padding:12px; border-radius:8px; border:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; font-size:13px;">
+                    <div><span style="font-weight:700;">{{ comp.order.order_id }}</span> by {{ comp.delivery_boy.name }}</div>
+                    <div style="color:#16a34a; font-weight:600;">✓</div>
+                </div>
+            {% empty %}
+                <div style="font-size:13px; color:#94a3b8;">No recent deliveries.</div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
